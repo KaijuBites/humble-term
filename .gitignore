@@ -1,0 +1,12 @@
+.cpcache/
+.clj-kondo/
+.lsp/
+target/
+*.png
+
+# Private review tables (open-issues / close-issues rounds) — never publish
+internal/
+
+# key-probe output + JVM crash dumps
+key-probe.edn
+hs_err_pid*.log

@@ -1,0 +1,21 @@
+;; Verified licenses for every runtime dependency (full transitive closure).
+;; Enforced by `clojure -T:build license-check` (a CI gate): a new/unlisted dep,
+;; a GPL/AGPL license, or a license off the allowlist fails the build. Refresh the
+;; lib list with `clojure -T:build license-check :list true`. Keep licenses
+;; **verified** (from the pom `<licenses>` / upstream LICENSE), never assumed.
+{io.github.humbleui/humbleui                {:license "Apache-2.0" :notes "UI toolkit (widget layer only), pinned SHA"}
+ io.github.humbleui/jwm                      {:license "Apache-2.0" :notes "windowing"}
+ io.github.humbleui/skija-linux-x64          {:license "Apache-2.0" :notes "Skija native (linux-x64)"}
+ io.github.humbleui/skija-shared             {:license "Apache-2.0" :notes "transitive of skija (platform-independent core)"}
+ io.github.humbleui/types$clojure            {:license "Apache-2.0" :notes "HumbleUI types"}
+ io.github.tonsky/extend-clj                 {:license "MIT"        :notes "transitive of HumbleUI"}
+ io.gitlab.gakonspark/humble-term-emulator   {:license "MIT"        :notes "this project's own emulator subdir"}
+ net.java.dev.jna/jna                        {:license "Apache-2.0 OR LGPL-2.1-or-later" :notes "dual-licensed; Apache-2.0 elected (transitive of pty4j)"}
+ net.java.dev.jna/jna-platform               {:license "Apache-2.0 OR LGPL-2.1-or-later" :notes "dual-licensed; Apache-2.0 elected (transitive of pty4j)"}
+ org.clojure/clojure                         {:license "EPL-1.0"    :notes "dependency boundary, source never copied"}
+ org.clojure/core.specs.alpha               {:license "EPL-1.0"    :notes "transitive of Clojure"}
+ org.clojure/spec.alpha                      {:license "EPL-1.0"    :notes "transitive of Clojure"}
+ org.jetbrains/annotations                   {:license "Apache-2.0" :notes "transitive of pty4j"}
+ org.jetbrains.kotlin/kotlin-stdlib          {:license "Apache-2.0" :notes "transitive of pty4j (Kotlin runtime)"}
+ org.jetbrains.pty4j/pty4j                    {:license "EPL-1.0"    :notes "the PTY; dependency/process boundary, source never copied"}
+ org.slf4j/slf4j-api                          {:license "MIT"        :notes "transitive of pty4j (logging facade)"}}

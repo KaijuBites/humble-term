@@ -1,0 +1,79 @@
+# CI for humble-term — the automated gate.
+# Jobs: lint + license allowlist, the full JVM test suite, the emulator suite in
+# ISOLATION (its own deps.edn — proves no widget-layer dep crept into the pure
+# layer), a babashka load check (the sci path — a JVM-green change can still
+# break it, as the .entrySet regression did), and the dev-tool uberjar builds
+# (headless AOT — catches build rot without a display).
+#
+# Supply-chain note: images are pinned to version tags, not `latest`. For stronger
+# guarantees pin them by digest (`image@sha256:…`) and verify the tags exist on
+# your runner before relying on this pipeline.
+
+stages: [lint, test]
+
+# cache the dependency trees inside the project dir (GitLab caches only there):
+# CLJ_DEPS steers maven artifacts via :mvn/local-repo, GITLIBS the git deps
+variables:
+  GITLIBS: "$CI_PROJECT_DIR/.cache/gitlibs"
+  CLJ_DEPS: '{:mvn/local-repo "$CI_PROJECT_DIR/.cache/m2"}'
+
+.clj-cache: &clj-cache
+  cache:
+    key: clj-deps
+    paths: [.cache/m2, .cache/gitlibs, .cpcache]
+
+lint:
+  stage: lint
+  image: clojure:temurin-17-tools-deps
+  <<: *clj-cache
+  script:
+    - clojure -Sdeps "$CLJ_DEPS" -M:lint   # clj-kondo over src + emulator/src + dev (fails on findings)
+
+license:
+  stage: lint
+  image: clojure:temurin-17-tools-deps
+  <<: *clj-cache
+  script:
+    - clojure -Sdeps "$CLJ_DEPS" -T:build license-check   # fail on any GPL/AGPL or unlisted/off-allowlist dep
+
+test:jvm:
+  stage: test
+  image: clojure:temurin-17-tools-deps
+  <<: *clj-cache
+  script:
+    - clojure -Sdeps "$CLJ_DEPS" -M:test   # widget tests + emulator tests (both dirs)
+
+test:emulator-isolated:
+  stage: test
+  image: clojure:temurin-17-tools-deps
+  <<: *clj-cache
+  script:
+    # the pure layer's own deps.edn — only Clojure on the classpath, so a stray
+    # HumbleUI/pty4j require in emulator/src fails HERE even though test:jvm
+    # (which runs on the root classpath) would still pass
+    - cd emulator && clojure -Sdeps "$CLJ_DEPS" -M:test
+
+build:tools:
+  stage: test
+  image: clojure:temurin-17-tools-deps
+  <<: *clj-cache
+  script:
+    # AOT + uberjar both dev tools (headless-safe; only running them needs a display)
+    - clojure -Sdeps "$CLJ_DEPS" -T:build probe
+    - clojure -Sdeps "$CLJ_DEPS" -T:build demo
+
+test:babashka:
+  stage: test
+  image: babashka/babashka:1.3.191
+  script:
+    # the pure emulator must load and run with only Clojure on the sci path
+    - cd emulator
+    - >
+      bb -e '(require (quote [humble-term.emulator :as e]))
+             (let [E (str (char 0x1b))
+                   s (-> (e/set-cell-px (e/make 3 10) 8 16)
+                         (e/feed-str (str E "Pq#0;2;100;0;0!999999999~" E "\\")))]
+               (assert (= "ok" (e/line-text (e/feed-str (e/make 2 8) "ok") 0)) "basic feed")
+               (assert (<= (:w (first (:images s))) 4096) "sixel bound holds under bb")
+               (assert (= "X" (e/line-text (e/feed-str (e/make 2 8) (str E "[38:5:196m" "X")) 0)) "colon CSI consumed under bb")
+               (println "bb-compat OK"))'

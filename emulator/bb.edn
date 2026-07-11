@@ -1,0 +1,4 @@
+;; Lets babashka use the emulator directly:  cd emulator && bb -e "(require …)"
+;; The emulator is dependency-light (only clojure.string + java.lang.Character),
+;; so it loads under sci/babashka — unlike schema/core.match-based VT parsers.
+{:paths ["src"]}

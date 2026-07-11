@@ -1,0 +1,57 @@
+{:paths ["src"]
+
+ :deps
+ {org.clojure/clojure {:mvn/version "1.12.5"}
+
+  ;; HumbleUI — the widget renders on it. Pinned to the SAME exact SHA as
+  ;; the consuming app (Tezcatl) to avoid version skew; only the widget
+  ;; namespace requires it, the emulator is HumbleUI-free.
+  io.github.humbleui/humbleui
+  {:git/url "https://github.com/HumbleUI/HumbleUI"
+   :git/sha "ebb540a915420fc9d5c65fc6715424c6c2bbc6ab"
+   :exclusions [io.github.humbleui/skija-windows-x64
+                io.github.humbleui/skija-macos-x64
+                io.github.humbleui/skija-macos-arm64]}
+  io.github.humbleui/types$clojure   {:mvn/version "0.2.0"}
+  io.github.humbleui/jwm             {:mvn/version "0.4.25"
+                                      :exclusions [io.github.humbleui/types]}
+  io.github.humbleui/skija-linux-x64 {:mvn/version "0.143.17"
+                                      :exclusions [io.github.humbleui/types]}
+
+  ;; pty4j — the pseudo-terminal (real PTY: pagers/TUIs/prompts work). EPL-1.0,
+  ;; dependency only. Brings JNA (Apache-2.0 option) + slf4j (MIT). See
+  ;; THIRD_PARTY.md.
+  org.jetbrains.pty4j/pty4j {:mvn/version "0.13.10"}
+
+  ;; The pure emulator layer — its own zero-dep artifact (emulator/deps.edn),
+  ;; so it stays HumbleUI-free and babashka-usable on its own. See emulator/README.md.
+  io.gitlab.gakonspark/humble-term-emulator {:local/root "emulator"}}
+
+ :aliases
+ {:test
+  ;; runs the whole suite: widget tests (here) + emulator tests (emulator/test)
+  {:extra-paths ["test" "emulator/test"]
+   :extra-deps  {io.github.cognitect-labs/test-runner
+                 {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
+   :main-opts   ["-m" "cognitect.test-runner" "-d" "test" "-d" "emulator/test"]
+   :exec-fn     cognitect.test-runner.api/test}
+
+  ;; the standalone key-probe (dev tool): `clojure -M:probe` runs it from source.
+  :probe
+  {:extra-paths ["dev"]
+   :main-opts   ["-m" "keyprobe"]}
+
+  ;; the demo terminal (dev tool): `clojure -M:demo` runs the real widget + a shell.
+  :demo
+  {:extra-paths ["dev"]
+   :main-opts   ["-m" "demoterm"]}
+
+  ;; build the dev-tool uberjars: `clojure -T:build probe|demo` -> target/*.jar
+  :build
+  {:deps       {io.github.clojure/tools.build {:mvn/version "0.10.5"}}
+   :ns-default build}
+
+  ;; static analysis: `clojure -M:lint` (also a CI job); non-zero exit on findings.
+  :lint
+  {:deps      {clj-kondo/clj-kondo {:mvn/version "2024.11.14"}}
+   :main-opts ["-m" "clj-kondo.main" "--lint" "src" "emulator/src" "dev"]}}}
